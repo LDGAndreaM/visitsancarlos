@@ -53,6 +53,8 @@ async function fetchDynamicEntries(
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticEntries: MetadataRoute.Sitemap = STATIC_ROUTES.map((path) => ({
     url: `${SITE_URL}${path}`,
+    // Fecha del último despliegue (la fija next.config.ts al compilar).
+    lastModified: process.env.BUILD_DATE,
     changeFrequency: path === "" ? "daily" : "weekly",
     priority: path === "" ? 1 : 0.7,
   }));

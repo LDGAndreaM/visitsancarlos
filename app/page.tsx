@@ -10,16 +10,27 @@ import WeatherFacebook from "@/components/WeatherFacebook";
 import AdBanner from "@/components/AdBanner";
 import BlogPreview from "@/components/BlogPreview";
 import NewsletterCta from "@/components/NewsletterCta";
-import { pageMetadata, SITE_NAME, SITE_DESCRIPTION } from "@/lib/site";
+import JsonLd from "@/components/JsonLd";
+import { pageMetadata, SITE_NAME, SITE_DESCRIPTION, absoluteUrl } from "@/lib/site";
 
 export const metadata: Metadata = {
   ...pageMetadata({ title: SITE_NAME, description: SITE_DESCRIPTION, path: "/" }),
   title: { absolute: SITE_NAME },
 };
 
+const destinationJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "TouristDestination",
+  name: "San Carlos, Sonora",
+  description: SITE_DESCRIPTION,
+  url: absoluteUrl("/"),
+  address: { "@type": "PostalAddress", addressLocality: "San Carlos", addressRegion: "Sonora", addressCountry: "MX" },
+};
+
 export default function Home() {
   return (
     <div style={{ maxWidth: "100%", overflowX: "hidden", background: "#ffffff" }}>
+      <JsonLd data={destinationJsonLd} />
       <Header />
       <Hero />
       <SponsoredCarousel />
