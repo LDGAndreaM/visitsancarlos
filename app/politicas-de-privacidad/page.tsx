@@ -6,7 +6,7 @@ import LegalContent from "@/components/legal/LegalContent";
 import LegalSection from "@/components/legal/LegalSection";
 import { POLITICAS_CAMBIOS, POLITICAS_INTRO, POLITICAS_SECTIONS, POLITICAS_UPDATED } from "@/lib/politicasData";
 import { SOCIAL_SET_MAIN } from "@/lib/nav";
-import { pageMetadata } from "@/lib/site";
+import { pageMetadata, CONTACT_PHONE_DISPLAY, CONTACT_PHONE_TEL } from "@/lib/site";
 
 export const metadata: Metadata = pageMetadata({
   title: "Políticas de privacidad",
@@ -32,7 +32,7 @@ export default function PoliticasDePrivacidad() {
         <LegalSection title={POLITICAS_CAMBIOS.title}>{POLITICAS_CAMBIOS.body}</LegalSection>
         <LegalSection title="8. Contacto">
           Si tienes dudas sobre esta política de privacidad, contáctanos en{" "}
-          <a href="mailto:hola@visitsancarlos.com.mx">hola@visitsancarlos.com.mx</a> o al teléfono <a href="tel:+526221145316">+52 622 114 5316</a>.
+          <a href="mailto:hola@visitsancarlos.com.mx">hola@visitsancarlos.com.mx</a> o al teléfono <a href={`tel:${CONTACT_PHONE_TEL}`}>{CONTACT_PHONE_DISPLAY}</a>.
         </LegalSection>
       </LegalContent>
       <Footer marginTop={0} padding="0 48px 28px" socials={SOCIAL_SET_MAIN} activeHref="/politicas-de-privacidad" />

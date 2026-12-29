@@ -6,7 +6,7 @@ import LegalContent from "@/components/legal/LegalContent";
 import LegalSection from "@/components/legal/LegalSection";
 import { TERMINOS_INTRO, TERMINOS_SECTIONS, TERMINOS_UPDATED } from "@/lib/terminosData";
 import { SOCIAL_SET_MAIN } from "@/lib/nav";
-import { pageMetadata } from "@/lib/site";
+import { pageMetadata, CONTACT_PHONE_DISPLAY, CONTACT_PHONE_TEL } from "@/lib/site";
 
 export const metadata: Metadata = pageMetadata({
   title: "Términos y condiciones",
@@ -27,7 +27,7 @@ export default function TerminosYCondiciones() {
         ))}
         <LegalSection title="9. Contacto">
           Si tienes dudas sobre estos términos, contáctanos en{" "}
-          <a href="mailto:hola@visitsancarlos.com.mx">hola@visitsancarlos.com.mx</a> o al teléfono <a href="tel:+526221145316">+52 622 114 5316</a>.
+          <a href="mailto:hola@visitsancarlos.com.mx">hola@visitsancarlos.com.mx</a> o al teléfono <a href={`tel:${CONTACT_PHONE_TEL}`}>{CONTACT_PHONE_DISPLAY}</a>.
         </LegalSection>
       </LegalContent>
       <Footer marginTop={0} padding="0 48px 28px" socials={SOCIAL_SET_MAIN} activeHref="/terminos-y-condiciones" />

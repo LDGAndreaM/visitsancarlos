@@ -1,5 +1,6 @@
 import SocialIcon from "@/components/SocialIcon";
 import { SOCIAL_LINKS } from "@/lib/nav";
+import { CONTACT_PHONE_DISPLAY, CONTACT_PHONE_TEL } from "@/lib/site";
 
 const itemStyle: React.CSSProperties = { display: "flex", alignItems: "center", gap: 14, padding: "0 32px" };
 const labelStyle: React.CSSProperties = { fontSize: 12, color: "#5C7679" };
@@ -32,8 +33,8 @@ export default function ContactInfoCards() {
           </svg>
           <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
             <span style={labelStyle}>Llámanos</span>
-            <a href="tel:+526221145316" style={valueStyle}>
-              +52 622 114 5316
+            <a href={`tel:${CONTACT_PHONE_TEL}`} style={valueStyle}>
+              {CONTACT_PHONE_DISPLAY}
             </a>
           </div>
         </div>

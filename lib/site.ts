@@ -15,6 +15,11 @@ export const DEFAULT_OG_IMAGE = "/og-default.jpg";
 export const CONTACT_EMAIL_GENERAL = "hola@visitsancarlos.com.mx";
 export const CONTACT_EMAIL_SOPORTE = "soporte@visitsancarlos.com.mx";
 
+// Teléfono provisional: cuando haya un número nuevo, cambiar solo estas dos
+// líneas (CONTACT_PHONE_TEL va en formato internacional, p. ej. "+526220000000").
+export const CONTACT_PHONE_DISPLAY = "0000000000";
+export const CONTACT_PHONE_TEL = "0000000000";
+
 export function absoluteUrl(path: string): string {
   return `${SITE_URL}${path.startsWith("/") ? path : `/${path}`}`;
 }

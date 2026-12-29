@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import SocialIcon from "./SocialIcon";
 import { FOOTER_LINKS, SOCIAL_LINKS, type SocialNetwork } from "@/lib/nav";
+import { CONTACT_PHONE_DISPLAY, CONTACT_PHONE_TEL } from "@/lib/site";
 
 const DEFAULT_SOCIALS: SocialNetwork[] = ["facebook", "instagram", "twitter", "linkedin"];
 
@@ -51,8 +52,8 @@ export default function Footer({ marginTop = 70, padding = "64px 48px 28px", soc
           <a href="mailto:hola@visitsancarlos.com.mx" style={{ fontSize: 14, color: "#5C7679" }}>
             hola@visitsancarlos.com.mx
           </a>
-          <a href="tel:+526221145316" style={{ fontSize: 14, color: "#5C7679" }}>
-            +52 622 114 5316
+          <a href={`tel:${CONTACT_PHONE_TEL}`} style={{ fontSize: 14, color: "#5C7679" }}>
+            {CONTACT_PHONE_DISPLAY}
           </a>
           <div style={{ display: "flex", gap: 10, marginTop: 4 }}>
             {socials.map((network) => {
