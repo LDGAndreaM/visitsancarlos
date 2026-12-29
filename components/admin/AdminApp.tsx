@@ -27,10 +27,11 @@ import AdPlacementModal from "./AdPlacementModal";
 import SoporteTab from "./SoporteTab";
 import ContactoAdminTab from "./ContactoAdminTab";
 import AdministradoresTab from "./AdministradoresTab";
-import AddAdminModal from "./AddAdminModal";
+import AdminAccessModal from "./AdminAccessModal";
+import ActividadTab from "./ActividadTab";
 import { INITIAL_ADMIN_ADS, INITIAL_CHATS, INITIAL_USERS, fmtMoneyMXN, type AdminBusiness, type AdminClasificado, type AdminEvent, type Chat } from "@/lib/adminData";
-import { tabsForRole, type AdminAccount, type AdminTab } from "@/lib/adminAuth";
-import { fetchAdminAccounts, getCurrentAdminAccount, inviteAdmin, revokeAdmin, signOutAdmin } from "@/lib/supabase/adminAccounts";
+import { tabsForAccount, type AdminAccount, type AdminPermission, type AdminTab } from "@/lib/adminAuth";
+import { fetchAdminAccounts, getCurrentAdminAccount, inviteAdmin, revokeAdmin, signOutAdmin, updateAdminPermissions } from "@/lib/supabase/adminAccounts";
 import { createBusinessAsAdmin, deleteBusiness, fetchAllBusinessesAdmin, setBusinessFeatured, setBusinessStatus, updateBusinessFromAdmin } from "@/lib/supabase/businesses";
 import { createEventAsAdmin, deleteEvent as deleteEventApi, fetchAllEventsAdmin, setEventFeatured, setEventStatus, updateEventFromAdmin } from "@/lib/supabase/events";
 import { createClasificadoAsAdmin, deleteClasificado, fetchAllClasificadosAdmin, setClasificadoStatus } from "@/lib/supabase/classifieds";
@@ -44,6 +45,7 @@ import { approveOrderAsEventFeature, approveOrderManual, approveOrderWithPlaceme
 const TITLES: Record<AdminTab, [string, string]> = {
   resumen: ["Panel administrativo", "Resumen general de Visit San Carlos"],
   administradores: ["Administradores", "Cuentas con acceso al panel administrativo"],
+  actividad: ["Actividad", "Qué ha hecho cada administrador en el sitio"],
   usuarios: ["Usuarios", "Cuentas registradas en la plataforma"],
   aprobaciones: ["Aprobaciones", "Publicaciones pendientes de revisión"],
   directorio: ["Directorio", "Todas las entradas publicadas en el sitio"],
@@ -89,7 +91,7 @@ export default function AdminApp() {
   const [showAddClasificado, setShowAddClasificado] = useState(false);
   const [showUploadPhoto, setShowUploadPhoto] = useState(false);
   const [editingPhoto, setEditingPhoto] = useState<GalleryPhotoView | null>(null);
-  const [showAddAdmin, setShowAddAdmin] = useState(false);
+  const [adminModal, setAdminModal] = useState<{ account: AdminAccount | null } | null>(null);
   const [editingBusinessId, setEditingBusinessId] = useState<string | null>(null);
   const [editingEventId, setEditingEventId] = useState<string | null>(null);
   const [editingPostId, setEditingPostId] = useState<string | null>(null);
@@ -142,16 +144,19 @@ export default function AdminApp() {
     router.push("/login");
   };
 
-  const addAdmin = async (values: { email: string }) => {
-    const { error } = await inviteAdmin(values.email);
-    if (!error) setAccounts(await fetchAdminAccounts());
-    setShowAddAdmin(false);
+  const saveAdminAccess = async ({ email, permissions }: { email: string; permissions: AdminPermission[] }) => {
+    const { error } = adminModal?.account ? await updateAdminPermissions(adminModal.account, permissions) : await inviteAdmin(email, permissions);
+    if (error) return error;
+    setAccounts(await fetchAdminAccounts());
+    setAdminModal(null);
+    return null;
   };
 
   const removeAdmin = async (id: string) => {
     const account = accounts.find((a) => a.id === id);
-    if (!account) return;
-    await revokeAdmin(account);
+    if (!account || !window.confirm(`¿Quitar el acceso de ${account.name}? Lo que publicó desde el panel se conserva en tu cuenta.`)) return;
+    const { error } = await revokeAdmin(account);
+    if (error) return window.alert(error);
     setAccounts(await fetchAdminAccounts());
   };
 
@@ -403,7 +408,7 @@ export default function AdminApp() {
     );
   }
 
-  const allowedTabs = tabsForRole(currentAccount.role);
+  const allowedTabs = tabsForAccount(currentAccount);
 
   return (
     <div style={{ maxWidth: "100%", minHeight: "100vh", overflowX: "hidden", background: "#F7FBFC", display: "grid", gridTemplateColumns: "240px 1fr" }}>
@@ -430,11 +435,12 @@ export default function AdminApp() {
         </div>
 
         {tab === "resumen" && (
-          <ResumenTab stats={stats} pendingBusinesses={pendingBusinesses} unreadChats={unreadChats} onApprove={approveBusiness} onTabChange={setTab} onOpenChat={openChatFromResumen} />
+          <ResumenTab allowedTabs={allowedTabs} stats={stats} pendingBusinesses={pendingBusinesses} unreadChats={unreadChats} onApprove={approveBusiness} onTabChange={setTab} onOpenChat={openChatFromResumen} />
         )}
         {tab === "administradores" && (
-          <AdministradoresTab accounts={accounts} currentAccount={currentAccount} onOpenAdd={() => setShowAddAdmin(true)} onRemove={removeAdmin} />
+          <AdministradoresTab accounts={accounts} currentAccount={currentAccount} onOpenAdd={() => setAdminModal({ account: null })} onEdit={(account) => setAdminModal({ account })} onRemove={removeAdmin} />
         )}
+        {tab === "actividad" && <ActividadTab accounts={accounts} />}
         {tab === "usuarios" && <UsuariosTab users={users} onToggleSuspend={toggleSuspendUser} />}
         {tab === "aprobaciones" && (
           <AprobacionesTab
@@ -509,7 +515,7 @@ export default function AdminApp() {
       {showAddClasificado && <AddClasificadoAdminModal onClose={() => setShowAddClasificado(false)} onSave={addClasificadoAdmin} />}
       {showUploadPhoto && <UploadPhotoModal onClose={() => setShowUploadPhoto(false)} onUpload={uploadPhotoHandler} />}
       {editingPhoto && <EditPhotoModal photo={editingPhoto} onClose={() => setEditingPhoto(null)} onSave={updatePhotoHandler} />}
-      {showAddAdmin && <AddAdminModal existingEmails={accounts.map((a) => a.email)} onClose={() => setShowAddAdmin(false)} onSave={addAdmin} />}
+      {adminModal && <AdminAccessModal account={adminModal.account} existingEmails={accounts.map((a) => a.email)} onClose={() => setAdminModal(null)} onSave={saveAdminAccess} />}
       {editingBusiness && <EditBusinessAdminModal business={editingBusiness} onClose={() => setEditingBusinessId(null)} onSave={saveBusinessEdit} />}
       {editingEvent && <EditEventAdminModal event={editingEvent} onClose={() => setEditingEventId(null)} onSave={saveEventEdit} />}
       {editingPost && <EditPostModal post={editingPost} onClose={() => setEditingPostId(null)} onSave={saveEditPost} />}

@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/client";
-import type { AdminAccount, AdminRole } from "@/lib/adminAuth";
+import type { AdminAccount, AdminPermission, AdminRole } from "@/lib/adminAuth";
 
 export async function getCurrentAdminAccount(): Promise<AdminAccount | null> {
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) return null;
@@ -10,7 +10,7 @@ export async function getCurrentAdminAccount(): Promise<AdminAccount | null> {
   } = await supabase.auth.getUser();
   if (!user) return null;
 
-  const { data: profile } = await supabase.from("profiles").select("id, email, full_name, admin_role, created_at").eq("id", user.id).single();
+  const { data: profile } = await supabase.from("profiles").select("*").eq("id", user.id).single();
   if (!profile || profile.admin_role === "none") return null;
 
   return {
@@ -18,6 +18,7 @@ export async function getCurrentAdminAccount(): Promise<AdminAccount | null> {
     name: profile.full_name || profile.email,
     email: profile.email,
     role: profile.admin_role as AdminRole,
+    permissions: profile.admin_permissions ?? [],
     addedAt: new Date(profile.created_at).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" }),
     pending: false,
   };
@@ -28,16 +29,17 @@ export async function fetchAdminAccounts(): Promise<AdminAccount[]> {
 
   const { data: profiles } = await supabase
     .from("profiles")
-    .select("id, email, full_name, admin_role, created_at")
+    .select("*")
     .in("admin_role", ["super", "limitado"]);
 
-  const { data: invites } = await supabase.from("admin_invites").select("email, role, created_at");
+  const { data: invites } = await supabase.from("admin_invites").select("*");
 
   const active: AdminAccount[] = (profiles ?? []).map((p) => ({
     id: p.id,
     name: p.full_name || p.email,
     email: p.email,
     role: p.admin_role as AdminRole,
+    permissions: p.admin_permissions ?? [],
     addedAt: new Date(p.created_at).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" }),
     pending: false,
   }));
@@ -47,6 +49,7 @@ export async function fetchAdminAccounts(): Promise<AdminAccount[]> {
     name: i.email,
     email: i.email,
     role: i.role as AdminRole,
+    permissions: i.permissions ?? [],
     addedAt: new Date(i.created_at).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" }),
     pending: true,
   }));
@@ -54,23 +57,28 @@ export async function fetchAdminAccounts(): Promise<AdminAccount[]> {
   return [...active, ...pending];
 }
 
-export async function inviteAdmin(email: string): Promise<{ error: string | null }> {
-  const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+const SAVE_ERROR = "No se pudo guardar. Intenta de nuevo.";
 
-  const { error } = await supabase.from("admin_invites").insert({ email: email.toLowerCase(), role: "limitado", invited_by: user?.id });
-  return { error: error ? error.message : null };
+export async function inviteAdmin(email: string, permissions: AdminPermission[]): Promise<{ error: string | null }> {
+  const supabase = createClient();
+  const { error } = await supabase.rpc("invite_admin", { invite_email: email, invite_permissions: permissions });
+  return { error: error ? SAVE_ERROR : null };
 }
 
-export async function revokeAdmin(account: AdminAccount): Promise<void> {
+export async function updateAdminPermissions(account: AdminAccount, permissions: AdminPermission[]): Promise<{ error: string | null }> {
   const supabase = createClient();
-  if (account.pending) {
-    await supabase.from("admin_invites").delete().eq("email", account.email);
-  } else {
-    await supabase.from("profiles").update({ admin_role: "none" }).eq("id", account.id);
-  }
+  const { data, error } = account.pending
+    ? await supabase.from("admin_invites").update({ permissions }).eq("email", account.email).select("email")
+    : await supabase.from("profiles").update({ admin_permissions: permissions }).eq("id", account.id).select("id");
+  return { error: error || !data?.length ? SAVE_ERROR : null };
+}
+
+export async function revokeAdmin(account: AdminAccount): Promise<{ error: string | null }> {
+  const supabase = createClient();
+  const { error } = account.pending
+    ? await supabase.from("admin_invites").delete().eq("email", account.email)
+    : await supabase.rpc("revoke_admin", { target: account.id });
+  return { error: error ? "No se pudo quitar el acceso. Intenta de nuevo." : null };
 }
 
 export async function signOutAdmin(): Promise<void> {

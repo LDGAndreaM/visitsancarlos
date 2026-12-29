@@ -5,6 +5,7 @@ import type { AdminAccount, AdminTab } from "@/lib/adminAuth";
 const NAV_LABELS: Record<AdminTab, string> = {
   resumen: "Resumen",
   administradores: "Administradores",
+  actividad: "Actividad",
   usuarios: "Usuarios",
   aprobaciones: "Aprobaciones",
   directorio: "Directorio",
@@ -18,7 +19,7 @@ const NAV_LABELS: Record<AdminTab, string> = {
   contacto: "Contacto",
 };
 
-const NAV_ORDER: AdminTab[] = ["resumen", "administradores", "usuarios", "aprobaciones", "directorio", "clasificados", "blog", "eventos", "galeria", "publicidad", "anuncios", "soporte", "contacto"];
+const NAV_ORDER: AdminTab[] = ["resumen", "administradores", "actividad", "usuarios", "aprobaciones", "directorio", "clasificados", "blog", "eventos", "galeria", "publicidad", "anuncios", "soporte", "contacto"];
 
 type AdminSidebarProps = {
   tab: AdminTab;
@@ -81,6 +82,10 @@ export default function AdminSidebar({ tab, onTabChange, allowedTabs, pendingCou
         <span style={{ fontSize: 12.5, fontWeight: 700, color: "#ffffff" }}>{account.name}</span>
         <span style={{ fontSize: 11.5, color: "#7FA7AA" }}>{account.role === "super" ? "Administrador principal" : "Administrador limitado"}</span>
       </div>
+      {/* Fotos, horario y demás detalles de lo que uno mismo publica se llenan en el Dashboard. */}
+      <Link href="/dashboard" style={{ fontWeight: 600, fontSize: 13, color: "#7FA7AA", padding: "11px 14px 0" }}>
+        Mis publicaciones
+      </Link>
       <button
         onClick={onLogout}
         style={{ display: "flex", alignItems: "center", gap: 10, border: "none", background: "none", fontWeight: 600, fontSize: 13, color: "#7FA7AA", padding: "11px 14px", cursor: "pointer", textAlign: "left" }}

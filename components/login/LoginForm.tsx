@@ -48,7 +48,7 @@ export default function LoginForm() {
       setEmailError("Completa tu correo y contraseña.");
       return;
     }
-    if (!isLogin && !businessName.trim()) {
+    if (!isLogin && !isAdmin && !businessName.trim()) {
       setEmailError("Ingresa el nombre de tu negocio.");
       return;
     }
@@ -57,6 +57,7 @@ export default function LoginForm() {
       return;
     }
 
+    const next = isAdmin ? "/admin" : "/dashboard";
     setSubmitting(true);
     const supabase = createClient();
 
@@ -67,7 +68,7 @@ export default function LoginForm() {
         setEmailError("Correo o contraseña incorrectos.");
         return;
       }
-      router.push("/dashboard");
+      router.push(next);
       return;
     }
 
@@ -75,8 +76,8 @@ export default function LoginForm() {
       email: email.trim(),
       password,
       options: {
-        data: { full_name: businessName.trim() },
-        emailRedirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
+        data: isAdmin ? {} : { full_name: businessName.trim() },
+        emailRedirectTo: `${window.location.origin}/auth/callback?next=${next}`,
       },
     });
     setSubmitting(false);
@@ -85,7 +86,7 @@ export default function LoginForm() {
       return;
     }
     if (data.session) {
-      router.push("/dashboard");
+      router.push(next);
       return;
     }
     setEmailNotice("¡Listo! Revisa tu correo y confirma tu cuenta para poder iniciar sesión.");
@@ -93,11 +94,13 @@ export default function LoginForm() {
 
   const heading = isAdmin ? "Acceso administrativo" : isLogin ? "Accede a tu cuenta de negocio" : "Registra tu negocio gratis";
   const subheading = isAdmin
-    ? "Panel de control de Visit San Carlos."
+    ? isLogin
+      ? "Panel de control de Visit San Carlos."
+      : "Crea tu contraseña con el correo que te autorizaron."
     : isLogin
       ? "Gestiona tu perfil y tu publicidad en Visit San Carlos."
       : "Crea tu cuenta para publicar tu negocio en el directorio.";
-  const ctaLabel = isAdmin ? "Entrar al panel" : isLogin ? "Iniciar sesión" : "Crear cuenta";
+  const ctaLabel = !isLogin ? "Crear cuenta" : isAdmin ? "Entrar al panel" : "Iniciar sesión";
   const switchPrompt = isLogin ? "¿No tienes cuenta?" : "¿Ya tienes cuenta?";
   const switchLabel = isLogin ? "Regístrate" : "Inicia sesión";
 
@@ -128,22 +131,20 @@ export default function LoginForm() {
           </button>
         </div>
 
-        {!isAdmin && (
-          <div style={{ display: "flex", background: "#F4FAFB", borderRadius: 12, padding: 4 }}>
-            <button
-              onClick={() => setIsLogin(true)}
-              style={{ flex: 1, border: "none", background: isLogin ? "#009BA4" : "transparent", color: isLogin ? "#ffffff" : "#3B5C61", fontWeight: 700, fontSize: 14, padding: 10, borderRadius: 9, cursor: "pointer" }}
-            >
-              Iniciar sesión
-            </button>
-            <button
-              onClick={() => setIsLogin(false)}
-              style={{ flex: 1, border: "none", background: !isLogin ? "#009BA4" : "transparent", color: !isLogin ? "#ffffff" : "#3B5C61", fontWeight: 700, fontSize: 14, padding: 10, borderRadius: 9, cursor: "pointer" }}
-            >
-              Crear cuenta
-            </button>
-          </div>
-        )}
+        <div style={{ display: "flex", background: "#F4FAFB", borderRadius: 12, padding: 4 }}>
+          <button
+            onClick={() => setIsLogin(true)}
+            style={{ flex: 1, border: "none", background: isLogin ? "#009BA4" : "transparent", color: isLogin ? "#ffffff" : "#3B5C61", fontWeight: 700, fontSize: 14, padding: 10, borderRadius: 9, cursor: "pointer" }}
+          >
+            Iniciar sesión
+          </button>
+          <button
+            onClick={() => setIsLogin(false)}
+            style={{ flex: 1, border: "none", background: !isLogin ? "#009BA4" : "transparent", color: !isLogin ? "#ffffff" : "#3B5C61", fontWeight: 700, fontSize: 14, padding: 10, borderRadius: 9, cursor: "pointer" }}
+          >
+            Crear cuenta
+          </button>
+        </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
           <h1 style={{ margin: 0, fontSize: 24, fontWeight: 800, color: "#143840" }}>{heading}</h1>
@@ -183,44 +184,38 @@ export default function LoginForm() {
           </p>
         )}
 
-        {!isAdmin && (
-          <>
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <span style={{ flex: 1, height: 1, background: "#E2ECED" }} />
-              <span style={{ fontSize: 12, color: "#9DB6B8" }}>o con tu correo</span>
-              <span style={{ flex: 1, height: 1, background: "#E2ECED" }} />
-            </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <span style={{ flex: 1, height: 1, background: "#E2ECED" }} />
+            <span style={{ fontSize: 12, color: "#9DB6B8" }}>o con tu correo</span>
+            <span style={{ flex: 1, height: 1, background: "#E2ECED" }} />
+          </div>
 
-            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-              {!isLogin && <input value={businessName} onChange={(e) => setBusinessName(e.target.value)} type="text" placeholder="Nombre del negocio" style={inputStyle} />}
-              <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" placeholder="Correo electrónico" style={inputStyle} />
-              <input value={password} onChange={(e) => setPassword(e.target.value)} type="password" placeholder="Contraseña" style={inputStyle} />
-              {isLogin && (
-                <a href="#" style={{ fontSize: 12, fontWeight: 600, alignSelf: "flex-end" }}>
-                  ¿Olvidaste tu contraseña?
-                </a>
-              )}
-              {emailError && <p style={{ margin: 0, fontSize: 12, color: "#E23E7E", fontWeight: 600 }}>{emailError}</p>}
-              {emailNotice && <p style={{ margin: 0, fontSize: 12, color: "#009BA4", fontWeight: 600 }}>{emailNotice}</p>}
-              <button
-                onClick={handleEmailAuth}
-                disabled={submitting}
-                style={{ display: "block", width: "100%", textAlign: "center", border: "none", background: "#EB600A", color: "#ffffff", fontWeight: 700, fontSize: 14, padding: 13, borderRadius: 10, cursor: submitting ? "default" : "pointer", opacity: submitting ? 0.6 : 1 }}
-              >
-                {submitting ? "Procesando…" : ctaLabel}
-              </button>
-            </div>
-          </>
-        )}
-
-        {!isAdmin && (
-          <p style={{ margin: 0, textAlign: "center", fontSize: 13, color: "#5C7679" }}>
-            {switchPrompt}{" "}
-            <button onClick={() => setIsLogin(!isLogin)} style={{ border: "none", background: "none", color: "#009BA4", fontWeight: 700, fontSize: 13, cursor: "pointer", padding: 0 }}>
-              {switchLabel}
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            {!isLogin && !isAdmin && <input value={businessName} onChange={(e) => setBusinessName(e.target.value)} type="text" placeholder="Nombre del negocio" style={inputStyle} />}
+            <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" placeholder="Correo electrónico" style={inputStyle} />
+            <input value={password} onChange={(e) => setPassword(e.target.value)} type="password" placeholder="Contraseña" style={inputStyle} />
+            {isLogin && (
+              <a href="#" style={{ fontSize: 12, fontWeight: 600, alignSelf: "flex-end" }}>
+                ¿Olvidaste tu contraseña?
+              </a>
+            )}
+            {emailError && <p style={{ margin: 0, fontSize: 12, color: "#E23E7E", fontWeight: 600 }}>{emailError}</p>}
+            {emailNotice && <p style={{ margin: 0, fontSize: 12, color: "#009BA4", fontWeight: 600 }}>{emailNotice}</p>}
+            <button
+              onClick={handleEmailAuth}
+              disabled={submitting}
+              style={{ display: "block", width: "100%", textAlign: "center", border: "none", background: "#EB600A", color: "#ffffff", fontWeight: 700, fontSize: 14, padding: 13, borderRadius: 10, cursor: submitting ? "default" : "pointer", opacity: submitting ? 0.6 : 1 }}
+            >
+              {submitting ? "Procesando…" : ctaLabel}
             </button>
-          </p>
-        )}
+          </div>
+
+        <p style={{ margin: 0, textAlign: "center", fontSize: 13, color: "#5C7679" }}>
+          {switchPrompt}{" "}
+          <button onClick={() => setIsLogin(!isLogin)} style={{ border: "none", background: "none", color: "#009BA4", fontWeight: 700, fontSize: 13, cursor: "pointer", padding: 0 }}>
+            {switchLabel}
+          </button>
+        </p>
       </div>
     </div>
   );
