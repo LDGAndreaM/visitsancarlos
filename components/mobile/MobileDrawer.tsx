@@ -75,7 +75,7 @@ export default function MobileDrawer({ open, onClose, activeHref }: { open: bool
         </div>
 
         <Link
-          href={currentUser ? "/dashboard" : "/login"}
+          href={currentUser?.accountHref ?? "/login"}
           onClick={onClose}
           style={{ margin: "0 20px 16px", display: "flex", alignItems: "center", gap: 12, background: "#E5F6F7", borderRadius: 18, padding: "12px 14px" }}
         >
@@ -84,7 +84,7 @@ export default function MobileDrawer({ open, onClose, activeHref }: { open: bool
           </span>
           <span style={{ flex: 1, display: "flex", flexDirection: "column" }}>
             <span style={{ fontSize: 14, fontWeight: 700, color: "#143840" }}>{currentUser ? currentUser.name : "Inicia sesión"}</span>
-            <span style={{ fontSize: 12, color: "#3B5C61" }}>{currentUser ? "Ir a mi Dashboard" : "Administra tus publicaciones"}</span>
+            <span style={{ fontSize: 12, color: "#3B5C61" }}>{currentUser ? (currentUser.accountHref === "/admin" ? "Ir al panel administrativo" : "Ir a mi Dashboard") : "Administra tus publicaciones"}</span>
           </span>
           <span style={{ color: "#009BA4", fontSize: 18 }}>›</span>
         </Link>
@@ -127,7 +127,7 @@ export default function MobileDrawer({ open, onClose, activeHref }: { open: bool
 
         <div style={{ padding: "14px 20px 0", display: "flex", flexDirection: "column", gap: 10, borderTop: "1px solid #EEF3F3", marginTop: 8 }}>
           <Link
-            href={currentUser ? "/dashboard" : "/login"}
+            href={currentUser?.accountHref ?? "/login"}
             onClick={onClose}
             style={{
               height: 48,

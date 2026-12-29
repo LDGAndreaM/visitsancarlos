@@ -53,20 +53,20 @@ export default function Header({
 }: HeaderProps) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [loggedIn, setLoggedIn] = useState(false);
+  const [accountHref, setAccountHref] = useState<string | null>(null);
   const resolvedTitle = mobileTitle ?? PAGE_TITLES[pathname] ?? "Visit San Carlos";
 
   useEffect(() => {
-    getCurrentUser().then((u) => setLoggedIn(!!u));
+    getCurrentUser().then((u) => setAccountHref(u?.accountHref ?? null));
   }, []);
 
   // Cuando nadie personalizó el botón (ni onCtaClick ni ctaHref/ctaLabel
   // propios, como en Clasificados), y hay sesión iniciada, lo convertimos en
-  // el acceso de vuelta al Dashboard — si no, un usuario logueado no tiene
+  // el acceso de vuelta a su panel (administrativo o Dashboard) — si no, un usuario logueado no tiene
   // forma de regresar ahí desde el resto del sitio.
   const usingDefaultCta = !onCtaClick && ctaHref === "/login" && ctaLabel === "AGREGAR NEGOCIO";
-  const resolvedCtaLabel = usingDefaultCta && loggedIn ? "MI CUENTA" : ctaLabel;
-  const resolvedCtaHref = usingDefaultCta && loggedIn ? "/dashboard" : ctaHref;
+  const resolvedCtaLabel = usingDefaultCta && accountHref ? "MI CUENTA" : ctaLabel;
+  const resolvedCtaHref = usingDefaultCta && accountHref ? accountHref : ctaHref;
 
   return (
     <>

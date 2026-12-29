@@ -16,10 +16,10 @@ const TABS = [
 
 export default function MobileTabBar() {
   const pathname = usePathname();
-  const [loggedIn, setLoggedIn] = useState(false);
+  const [accountHref, setAccountHref] = useState<string | null>(null);
 
   useEffect(() => {
-    getCurrentUser().then((u) => setLoggedIn(!!u));
+    getCurrentUser().then((u) => setAccountHref(u?.accountHref ?? null));
   }, []);
 
   return (
@@ -45,7 +45,7 @@ export default function MobileTabBar() {
           return (
             <Link
               key={t.label}
-              href={loggedIn ? "/dashboard" : t.href}
+              href={accountHref ?? t.href}
               aria-label={t.label}
               style={{
                 justifySelf: "center",
