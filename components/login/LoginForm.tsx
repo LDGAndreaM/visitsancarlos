@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
@@ -20,6 +20,13 @@ export default function LoginForm() {
   const [submitting, setSubmitting] = useState(false);
 
   const isAdmin = role === "admin";
+
+  // /auth/callback regresa aquí con ?error=auth cuando un enlace del correo no sirve.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("error") === "auth") {
+      setEmailError("El enlace venció, ya se usó o se abrió en otro navegador. Inicia sesión o pide uno nuevo desde este navegador.");
+    }
+  }, []);
 
   const isConfigured = () => {
     if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
@@ -90,6 +97,30 @@ export default function LoginForm() {
       return;
     }
     setEmailNotice("¡Listo! Revisa tu correo y confirma tu cuenta para poder iniciar sesión.");
+  };
+
+  const handleForgotPassword = async () => {
+    setEmailError("");
+    setEmailNotice("");
+    if (!email.trim()) {
+      setEmailError("Escribe tu correo arriba y vuelve a dar clic en ¿Olvidaste tu contraseña?");
+      return;
+    }
+    if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+      setEmailError("El inicio de sesión aún no está configurado. Vuelve a intentarlo más tarde.");
+      return;
+    }
+    setSubmitting(true);
+    const { error } = await createClient().auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: `${window.location.origin}/auth/callback?next=/login/nueva-contrasena`,
+    });
+    setSubmitting(false);
+    if (error) {
+      setEmailError(error.status === 429 ? "Ya se pidieron varios correos. Espera unos minutos e intenta de nuevo." : "No se pudo enviar el correo. Intenta de nuevo más tarde.");
+      return;
+    }
+    // No decimos si la cuenta existe, para no revelar quién está registrado.
+    setEmailNotice("Si hay una cuenta con ese correo, te llegará un enlace para crear una nueva contraseña. Ábrelo en este mismo navegador y revisa también la carpeta de spam.");
   };
 
   const heading = isAdmin ? "Acceso administrativo" : isLogin ? "Accede a tu cuenta de negocio" : "Registra tu negocio gratis";
@@ -195,9 +226,14 @@ export default function LoginForm() {
             <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" placeholder="Correo electrónico" style={inputStyle} />
             <input value={password} onChange={(e) => setPassword(e.target.value)} type="password" placeholder="Contraseña" style={inputStyle} />
             {isLogin && (
-              <a href="#" style={{ fontSize: 12, fontWeight: 600, alignSelf: "flex-end" }}>
+              <button
+                type="button"
+                onClick={handleForgotPassword}
+                disabled={submitting}
+                style={{ border: "none", background: "none", padding: 0, color: "#009BA4", fontFamily: "inherit", fontSize: 12, fontWeight: 600, alignSelf: "flex-end", cursor: "pointer" }}
+              >
                 ¿Olvidaste tu contraseña?
-              </a>
+              </button>
             )}
             {emailError && <p style={{ margin: 0, fontSize: 12, color: "#E23E7E", fontWeight: 600 }}>{emailError}</p>}
             {emailNotice && <p style={{ margin: 0, fontSize: 12, color: "#009BA4", fontWeight: 600 }}>{emailNotice}</p>}

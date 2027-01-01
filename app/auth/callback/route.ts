@@ -4,7 +4,9 @@ import { createClient } from "@/lib/supabase/server";
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
-  const next = searchParams.get("next") ?? "/";
+  const nextParam = searchParams.get("next") ?? "/";
+  // Solo rutas del propio sitio: "@otro.com" mandaría al visitante a otro dominio.
+  const next = nextParam.startsWith("/") ? nextParam : "/";
 
   // Detrás de un proxy (Vercel), el origin real que ve el visitante puede no
   // coincidir con el de request.url — usamos el host reenviado si está presente,
